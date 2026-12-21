@@ -92,7 +92,7 @@ def main() -> int:
         if not any(fnmatch.fnmatchcase(path, glob) for glob in exempt):
             problems += problems_in(path, line_no, line, patterns)
     return _repo.report("comments", problems,
-                        "rewrite or delete these comments (AGENTS.md, Comments); history goes in the commit message",
+                        f"rewrite or delete these comments ({_repo.kit_path('AGENTS.md')}, Comments); history goes in the commit message",
                         escape="ALLOW_COMMENT_PATTERNS")
 
 

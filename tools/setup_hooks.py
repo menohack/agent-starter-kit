@@ -4,5 +4,8 @@ from __future__ import annotations
 import subprocess
 import sys
 
+import _repo
+
 if __name__ == "__main__":
-    sys.exit(subprocess.run(["git", "config", "core.hooksPath", "tools/git-hooks"]).returncode)
+    sys.exit(subprocess.run(["git", "config", "core.hooksPath", _repo.kit_path("tools/git-hooks")],
+                            cwd=_repo.ROOT).returncode)

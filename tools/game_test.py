@@ -1,5 +1,6 @@
 import unittest
 
+import _repo
 import game
 
 
@@ -17,8 +18,7 @@ class CommandFor(unittest.TestCase):
             game.command_for("deploy", {"deploy": "rm -rf /"})
 
     def test_every_step_is_in_the_shipped_config(self):
-        import json
-        self.assertEqual(set(game.STEPS), set(json.loads(game.CONFIG.read_text(encoding="utf-8"))))
+        self.assertEqual(set(game.STEPS), set(_repo.config(game.CONFIG)))
 
 
 if __name__ == "__main__":

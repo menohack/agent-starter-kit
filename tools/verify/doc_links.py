@@ -69,12 +69,20 @@ def problems(md_path: str, text: str, exists: Callable[[str], bool], task_ok: Ca
     return found
 
 
+def all_task_names(taskfile: str, kit_taskfile: str, kit_path: str) -> set[str]:
+    """The Taskfile's own tasks, plus the kit's when it includes the kit's Taskfile."""
+    included = re.search(rf"^\s+taskfile:\s*(?:\./)?{re.escape(kit_path)}\s*$", taskfile, re.M)
+    return task_names(taskfile) | (task_names(kit_taskfile) if included else set())
+
+
 def main() -> int:
-    taskfile = _repo.ROOT / "Taskfile.yml"
-    names = task_names(taskfile.read_text(encoding="utf-8")) if taskfile.is_file() else set()
+    kit_taskfile = _repo.KIT / "Taskfile.yml"
+    names = all_task_names(_repo.read_text("Taskfile.yml") or "", kit_taskfile.read_text(encoding="utf-8"),
+                           _repo.kit_path("Taskfile.yml"))
 
     def gate_exists(gate: str) -> bool:
-        return (_repo.ROOT / "tools" / "verify" / f"{gate.replace('-', '_')}.py").is_file()
+        return any((root / "tools" / "verify" / f"{gate.replace('-', '_')}.py").is_file()
+                   for root in (_repo.KIT, _repo.ROOT))
 
     found: list[str] = []
     for path in _repo.repo_files():

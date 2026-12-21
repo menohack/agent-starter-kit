@@ -4,7 +4,9 @@ from __future__ import annotations
 import fnmatch
 import re
 
-POLICY = ".claude/rules/testing-policy.md"
+import _repo
+
+POLICY = _repo.kit_path(".claude/rules/testing-policy.md")
 _TRAILER = "Test-Exception"
 
 

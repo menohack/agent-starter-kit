@@ -22,7 +22,7 @@ def main() -> int:
     staged = _repo.git("diff", "--cached", "--name-only").splitlines()
     if not staged:
         return 0
-    unstaged = _repo.git("diff", "--name-only").splitlines()
+    unstaged = _repo.git("diff", "--name-only", "--ignore-submodules=dirty").splitlines()
     return _repo.report("partial-commit", strays(staged, unstaged, _repo.untracked()),
                         "git add the files that belong to this change, or move unrelated work out of these directories",
                         escape="ALLOW_PARTIAL")

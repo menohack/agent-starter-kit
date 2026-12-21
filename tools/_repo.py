@@ -8,13 +8,40 @@ import subprocess
 from pathlib import Path
 from typing import Callable, Iterator
 
-ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "tools" / "verify" / "gates.json"
+KIT = Path(__file__).resolve().parents[1]
+CONFIG = "tools/verify/gates.json"
 _HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 
 
 class GateError(Exception):
     pass
+
+
+def find_root(kit: Path) -> Path:
+    """The repository to check: KIT_HOST when set, the repo that holds the kit as a submodule, else the kit's own tree."""
+    explicit = os.environ.get("KIT_HOST")
+    if explicit:
+        return Path(explicit).resolve()
+    # Inside a git hook, GIT_DIR and GIT_INDEX_FILE name the host, so git would answer for the host and not the kit.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    try:
+        proc = subprocess.run(["git", "rev-parse", "--show-superproject-working-tree"], cwd=kit, env=env,
+                              capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        return kit
+    host = proc.stdout.strip()
+    return Path(host).resolve() if proc.returncode == 0 and host else kit
+
+
+ROOT = find_root(KIT)
+
+
+def kit_path(path: str) -> str:
+    """A kit file's path as a reader at ROOT must type it."""
+    try:
+        return (KIT / path).relative_to(ROOT).as_posix()
+    except ValueError:
+        return (KIT / path).as_posix()
 
 
 def git_bytes(*args: str, cwd: Path | None = None) -> bytes:
@@ -83,7 +110,7 @@ def changed_files(ref: str | None = "HEAD") -> list[str]:
     """Files added, copied, modified or renamed since ref (see base()), untracked files included; every file when ref is None."""
     if ref is None:
         return repo_files()
-    return sorted(set(_lines(git("diff", "--name-only", "--diff-filter=ACMR", ref))) | set(untracked()))
+    return sorted(set(_lines(git("diff", "--name-only", "--ignore-submodules", "--diff-filter=ACMR", ref))) | set(untracked()))
 
 
 def read_text(path: str) -> str | None:
@@ -128,11 +155,27 @@ def added_lines(ref: str | None = "HEAD") -> Iterator[tuple[str, int, str]]:
                 yield path, number, line
 
 
-def config() -> dict:
-    try:
-        return json.loads(CONFIG.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise GateError(f"cannot read {CONFIG.relative_to(ROOT).as_posix()}: {exc}") from exc
+def merge(defaults: dict, overrides: dict) -> dict:
+    """Overrides win key by key, at any depth; a list replaces the default list."""
+    merged = dict(defaults)
+    for key, value in overrides.items():
+        both = isinstance(value, dict) and isinstance(merged.get(key), dict)
+        merged[key] = merge(merged[key], value) if both else value
+    return merged
+
+
+def config(path: str = CONFIG) -> dict:
+    """The kit's config file, with the host's file at the same path merged over it."""
+    result: dict = {}
+    for root in dict.fromkeys((KIT, ROOT)):
+        file = root / path
+        if root != KIT and not file.exists():
+            continue
+        try:
+            result = merge(result, json.loads(file.read_text(encoding="utf-8")))
+        except (OSError, ValueError) as exc:
+            raise GateError(f"cannot read {file.as_posix()}: {exc}") from exc
+    return result
 
 
 def report(gate: str, problems: list[str], fix: str, escape: str | None = None) -> int:

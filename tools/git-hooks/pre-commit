@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
 PY=$(command -v python3 || command -v python)
-exec "$PY" "$(git rev-parse --show-toplevel)/tools/hooks/partial_commit.py"
+exec "$PY" "$(dirname "$0")/../../tools/hooks/partial_commit.py"

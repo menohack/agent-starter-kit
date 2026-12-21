@@ -141,7 +141,7 @@ def main() -> int:
         return 0
     return _repo.report("pinned-deps", problems,
                         "pin by hash: an @sha256: digest, a sha256sum -c check, a hashed lockfile, a submodule commit "
-                        "(docs/dev-environment.md)")
+                        f"({_repo.kit_path('docs/dev-environment.md')})")
 
 
 if __name__ == "__main__":

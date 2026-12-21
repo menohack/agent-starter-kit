@@ -4,6 +4,9 @@
     lint.py --phase after-tests   tools/verify/after-tests/*.py: gates that read test output, such as the coverage report
     lint.py --phase presubmit     tools/verify/presubmit/*.py: gates too slow for every change, run before merge
     lint.py --gate <name>         one gate from any phase; dashes in the name become underscores
+
+In a repo that holds the kit as a submodule, the gates are the kit's plus the repo's own in the same folders, and the
+tests are the repo's own: the kit's tests run in the kit.
 """
 from __future__ import annotations
 
@@ -13,7 +16,9 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from _repo import KIT, ROOT
+
+ROOTS = list(dict.fromkeys((KIT, ROOT)))
 VERIFY = "tools/verify"
 PHASE_DIRS = {"lint": VERIFY, "after-tests": f"{VERIFY}/after-tests", "presubmit": f"{VERIFY}/presubmit"}
 TIME_LIMIT_S = {"lint": 300, "after-tests": 300, "presubmit": 3600}
@@ -25,12 +30,13 @@ def is_gate(name: str) -> bool:
 
 
 def gates(phase: str) -> list[Path]:
-    return sorted(p for p in (ROOT / PHASE_DIRS[phase]).glob("*.py") if is_gate(p.name))
+    return [p for root in ROOTS for p in sorted((root / PHASE_DIRS[phase]).glob("*.py")) if is_gate(p.name)]
 
 
 def find_gate(name: str) -> tuple[str, Path] | None:
     file = name.replace("-", "_") + ".py"
-    return next(((phase, ROOT / d / file) for phase, d in PHASE_DIRS.items() if (ROOT / d / file).is_file()), None)
+    return next(((phase, root / d / file) for root in ROOTS for phase, d in PHASE_DIRS.items()
+                 if (root / d / file).is_file()), None)
 
 
 def tests() -> list[Path]:
@@ -45,9 +51,11 @@ def _cap_memory() -> None:
 
 def run(path: Path, time_limit: int) -> tuple[bool, str, float]:
     extra = {"preexec_fn": _cap_memory} if os.name == "posix" else {}
+    paths = [str(KIT / "tools"), os.environ.get("PYTHONPATH", "")]
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in paths if p)}
     start = time.monotonic()
     try:
-        proc = subprocess.run([sys.executable, str(path)], cwd=ROOT, capture_output=True, text=True,
+        proc = subprocess.run([sys.executable, str(path)], cwd=ROOT, env=env, capture_output=True, text=True,
                               encoding="utf-8", errors="replace", timeout=time_limit, **extra)
     except subprocess.TimeoutExpired:
         return False, (f"killed after {time_limit}s. Bound its waits by a count, "
