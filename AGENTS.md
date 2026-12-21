@@ -22,6 +22,20 @@ When this file and the code disagree, trust the code and fix this file in the sa
 - Before a merge or hand-off, run `task presubmit`: everything CI runs.
 - Never weaken, skip or delete a check to get a change through, and never commit with `--no-verify`. If a check is wrong, fix it and its test in the same change, and say so.
 - Ask before anything irreversible or outward-facing: deleting data, deploying, publishing, messaging people.
+- Ask before adding a dependency, a container or a service. Each one is upkeep for everyone, forever.
+- Before editing several files or services, state the plan and its assumptions.
+- When a request is ambiguous, or a good solution seems to need breaking an invariant, stop and ask. Don't decide it silently.
+
+## Designing a change
+
+- Fix the root cause, not the symptom. For a race or a distributed bug, write down the sequence of events that produces it before proposing a fix.
+- Make an invariant hold by construction (a constraint, an idempotency key, a check-and-set, one transaction), not by timing, retries or hoping two things don't race.
+- Before adding a component (a poller, a cache, a queue, a service), check whether a constraint or an existing flow already solves the problem.
+- A change that crosses a process boundary answers the failure questions in the [design review checklist](docs/microservices.md#design-review-checklist) before it is done. Write the answers that aren't obvious where the code lives.
+- Keep the diff to what was asked: no drive-by refactors, renames or reformatting. Report unrelated problems instead of fixing them.
+- No speculative generality: no interface, option or config knob for a need nobody has. A few similar lines beat a premature helper; an existing helper beats a second version of it.
+- No hacks: no sleep that hides a race, no swallowed error, no hard-coded ID, time or hostname. Fix a warning; never silence it. If a hack is the only fix you can find, stop and report it.
+- A deliberate shortcut is allowed when it is named where it lives, with what a full solution would do.
 
 ## Turn lessons into tools
 
