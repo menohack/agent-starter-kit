@@ -22,7 +22,7 @@ import _testfiles  # noqa: E402
 _FIXES = re.compile(r"(?im)^Fixes:[ \t]*\S")
 TAIL_CHARS = 1500
 TIMEOUT_S = 1800
-TEST_COMMAND = [sys.executable, "tools/game.py", "test"]
+TEST_COMMAND = [sys.executable, str(_repo.KIT / "tools" / "game.py"), "test"]
 
 
 def fix_commits(entries: list[tuple[str, str]]) -> list[str]:
@@ -41,7 +41,8 @@ def run_tests(root: Path, rev: str, sha: str, tests: list[str], command: list[st
     try:
         _repo.git("worktree", "add", "--detach", str(worktree), rev, cwd=root)
         _repo.git("checkout", sha, "--", *tests, cwd=worktree)
-        env = {**os.environ, "TEST_FILES": " ".join(tests)}
+        # A fresh worktree has no submodules checked out, so the kit runs from here and is told which tree to test.
+        env = {**os.environ, "TEST_FILES": " ".join(tests), "KIT_HOST": str(worktree)}
         try:
             proc = subprocess.run(command, cwd=worktree, env=env, capture_output=True, text=True,
                                   encoding="utf-8", errors="replace", timeout=TIMEOUT_S)

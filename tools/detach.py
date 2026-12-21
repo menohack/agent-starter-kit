@@ -1,6 +1,6 @@
 """Run a long command in its own session, so it survives the shell or agent turn that started it.
 
-    detach.py run <name> <command...>   start; output goes to <dir>/<name>.log
+    detach.py run <name> <command...>   start it at the repo root; output goes to <dir>/<name>.log
     detach.py wait <name> [seconds]     wait for it, print the log tail, exit with its code
     detach.py tail <name> [lines]       print the end of the log and its state
     detach.py list                      every run and its state
@@ -15,6 +15,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+import _repo
 
 _NAME = re.compile(r"^[\w.-]+$")
 _STILL_ACTIVE = 259
@@ -71,7 +73,8 @@ def run(name: str, argv: list[str]) -> int:
     rc_file.unlink(missing_ok=True)
     child = [sys.executable, str(Path(__file__).resolve()), "_child", name, *argv]
     with open(log, "wb") as out:
-        options: dict = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": subprocess.STDOUT}
+        options: dict = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": subprocess.STDOUT,
+                         "cwd": _repo.ROOT}
         if os.name == "nt":
             flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
             try:

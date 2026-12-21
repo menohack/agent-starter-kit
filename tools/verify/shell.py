@@ -40,7 +40,7 @@ def main() -> int:
     if long_scripts:
         return _repo.report("shell", long_scripts,
                             "move the logic into a Python script under tools/ and leave the shell file a one-line "
-                            "launcher that execs it (.claude/rules/scripts.md)")
+                            f"launcher that execs it ({_repo.kit_path('.claude/rules/scripts.md')})")
     shellcheck = shutil.which("shellcheck")
     if shellcheck is None:
         return _repo.report("shell", [f"shellcheck is not installed; {len(targets)} script(s) unchecked"],
@@ -51,7 +51,7 @@ def main() -> int:
     findings = [line for line in proc.stdout.splitlines() if line.strip()]
     if proc.returncode != 0 and not findings:
         findings = [proc.stderr.strip() or f"shellcheck exited {proc.returncode}"]
-    return _repo.report("shell", findings, "fix each finding (.claude/rules/scripts.md)")
+    return _repo.report("shell", findings, f"fix each finding ({_repo.kit_path('.claude/rules/scripts.md')})")
 
 
 if __name__ == "__main__":

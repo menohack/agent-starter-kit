@@ -22,7 +22,7 @@ def untested(files: list[str]) -> list[str]:
 
 def main() -> int:
     files = _repo.repo_files()
-    if not any(f.startswith(lint.VERIFY + "/") for f in files):
+    if _repo.ROOT == _repo.KIT and not any(f.startswith(lint.VERIFY + "/") for f in files):
         raise _repo.GateError(f"no files under {lint.VERIFY}/")
     return _repo.report("gates-tested", untested(files),
                         "write the test: what the gate refuses, what it passes, and the case that matters most")

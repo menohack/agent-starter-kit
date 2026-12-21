@@ -1,16 +1,15 @@
-"""Run one engine step with the command set for it in tools/game.json, or refuse while that command is empty.
+"""Run one engine step with the command set for it in the repo's tools/game.json, or refuse while that command is empty.
 
     game.py <step>    steps: see STEPS
 """
 from __future__ import annotations
 
-import json
 import subprocess
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "tools" / "game.json"
+import _repo
+
+CONFIG = "tools/game.json"
 STEPS = {
     "test": "run the unit tests and write a coverage report to a path in tests.coverage.reports "
             "(tools/verify/gates.json); when TEST_FILES is set, run only those test files",
@@ -37,14 +36,11 @@ def main(argv: list[str]) -> int:
         print(__doc__.strip(), file=sys.stderr)
         return 2
     try:
-        command = command_for(argv[0], json.loads(CONFIG.read_text(encoding="utf-8")))
-    except (OSError, json.JSONDecodeError) as exc:
-        print(f"REFUSED: cannot read tools/game.json: {exc}", file=sys.stderr)
-        return 1
-    except ValueError as exc:
+        command = command_for(argv[0], _repo.config(CONFIG))
+    except (_repo.GateError, ValueError) as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 1
-    return subprocess.run(command, shell=True, cwd=ROOT).returncode
+    return subprocess.run(command, shell=True, cwd=_repo.ROOT).returncode
 
 
 if __name__ == "__main__":

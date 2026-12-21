@@ -86,7 +86,7 @@ def main() -> int:
         raise _repo.GateError(f"{TASKFILE} has no cmds: the parser no longer matches its layout")
     return _repo.report("task-commands", problems(text, set(_repo.repo_files())),
                         "move the logic into a Python script under tools/ and call it as "
-                        "'{{.PY}} tools/<script>.py' (.claude/rules/scripts.md)")
+                        "'{{.PY}} tools/<script>.py' " f"({_repo.kit_path('.claude/rules/scripts.md')})")
 
 
 if __name__ == "__main__":
