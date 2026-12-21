@@ -6,7 +6,7 @@ When this file and the code disagree, trust the code and fix this file in the sa
 
 ## Invariants
 
-<!-- Replace these with the project's own. One line each, naming the gate that enforces it. -->
+<!-- In a copy, replace these with the project's own. As a submodule, the host lists its own in its CLAUDE.md. One line each, naming the gate that enforces it. -->
 1. Never print, log or commit a secret. Secrets live in the vault and reach a machine only through ignored env files.
 2. Anything you launch that does not clean itself up is yours to clean up.
 3. Every workflow runs through `task`.
