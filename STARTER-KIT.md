@@ -1,8 +1,8 @@
 # Engineering standards starter kit
 
-Engineering standards, and the checks that enforce them, for a new game repository. They cover how
-anyone, person or agent, writes, tests, verifies, commits and documents code. This file is for you:
-delete it after installing.
+Engineering standards, and the checks that enforce them. They cover how anyone, person or agent,
+writes, tests, verifies, commits and documents code. Add them to a repository as a submodule, or copy
+them in; this file is for you, and a copy deletes it after installing.
 
 ## What is not here
 
@@ -12,7 +12,36 @@ The kit holds only rules that would hold in a repository with no game engine and
 - **Game and engine** rules start from `templates/AGENTS.game.md`. The engine commands go in
   `tools/game.json`, which is where the game plugs into the platform's build system.
 
-## Install
+## Install as a submodule
+
+Each repository pins one reviewed kit commit, and a fix to the kit goes back as a pull request. Copying
+is for a repository that will diverge from the kit.
+
+1. Run `git submodule add https://github.com/menohack/agent-starter-kit.git kit`. Clone with `--recurse-submodules`; in an existing clone run `git submodule update --init`.
+2. Start the repository's `CLAUDE.md` with `@kit/CLAUDE.md`, then write its own rules below: its invariants, and only what the kit does not say. Say that `kit/` is empty until the submodule is initialised, because a missing import loads nothing and says nothing.
+3. Where a kit rule does not fit, say so in the repository's `CLAUDE.md`, which wins over the kit.
+4. Override config in the repository's own `tools/verify/gates.json` and `tools/game.json`: name only the keys that differ. Objects merge, lists replace.
+5. Include the tasks from the repository's `Taskfile.yml`. `flatten` keeps the names the rules use; list a task in `excludes` to define it yourself:
+
+   ```yaml
+   includes:
+     kit:
+       taskfile: kit/Taskfile.yml
+       dir: kit
+       flatten: true
+       excludes: [default]
+   ```
+
+6. Copy `.claude/settings.json` and point its hook at `kit/tools/hooks/stop_gate.py`. Claude Code reads settings only from the repository's own `.claude/`.
+7. Put the repository's own gates in its `tools/verify/`. They run with the kit's.
+
+Rules under `kit/.claude/rules/` do not load by path in the host. The pointers in `AGENTS.md` lead to them;
+import the ones the repository always needs, such as `@kit/.claude/rules/tests.md`.
+
+To change the kit from inside a host, branch and commit in `kit/`, and run its own checks there with
+`KIT_HOST=. python3 tools/lint.py`. Without `KIT_HOST` the tools check the host.
+
+## Install as a copy
 
 1. Copy everything here except this file into the new repository's root.
 2. Write the dev container (a `Dockerfile` and `.devcontainer/devcontainer.json`) with go-task, Python 3.9 or later, shellcheck and the engine toolchain, every one pinned by hash (`verify:pinned-deps`). Then run `task setup` inside it.
