@@ -193,8 +193,10 @@ Correctness is proven by tests, not argued in review.
 
 - Which capability does the service own, and which data?
 - Which invariants does it enforce, and which transaction enforces each one?
-- What happens if the process dies after each step? If it hangs?
-- Which requests can arrive twice, and what makes the repeat harmless?
+- What state is left if the process dies after each step, and what repairs it? If it hangs?
+- Which requests and events can arrive twice, out of order, or before the one they depend on, and what makes that harmless?
+- What happens when two instances run this at the same moment?
+- What happens when a store or the broker is down at startup, or goes away mid-run?
 - Which operations span services, and why can't they simply fail?
 - What does it log, measure and trace, and which alert fires when users are affected?
 - How do the next schema change and the next API change roll out with no downtime?
