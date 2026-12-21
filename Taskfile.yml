@@ -1,0 +1,102 @@
+version: '3'
+
+vars:
+  PY: '{{if eq OS "windows"}}python{{else}}python3{{end}}'
+
+tasks:
+  default:
+    desc: List every task
+    silent: true
+    cmds:
+      - task --list
+
+  setup:
+    desc: Prepare a fresh clone; run once, inside the dev container
+    cmds:
+      - task: setup:hooks
+
+  setup:hooks:
+    desc: Install the git hooks in tools/git-hooks (the partial-commit guard)
+    cmds:
+      - '{{.PY}} tools/setup_hooks.py'
+
+  lint:
+    desc: Run every gate in tools/verify and every test under tools, each under a time cap
+    cmds:
+      - '{{.PY}} tools/lint.py'
+
+  verify:*:
+    desc: 'Run one gate from any phase folder: task verify:<name> runs tools/verify/**/<name>.py'
+    cmds:
+      - '{{.PY}} tools/lint.py --gate {{index .MATCH 0}}'
+
+  test:
+    desc: Run the unit tests and write the coverage report ("test" in tools/game.json)
+    cmds:
+      - '{{.PY}} tools/game.py test'
+
+  test:integration:
+    desc: Run the in-engine integration tests ("integration" in tools/game.json)
+    cmds:
+      - '{{.PY}} tools/game.py integration'
+
+  test:e2e:
+    desc: Smoke-test the packaged build and play a headless match ("e2e" in tools/game.json)
+    cmds:
+      - '{{.PY}} tools/game.py e2e'
+
+  build:ci:
+    desc: Build every configuration CI ships ("build_ci" in tools/game.json)
+    cmds:
+      - '{{.PY}} tools/game.py build_ci'
+
+  build:clean:
+    desc: Non-incremental build and cook, the way CI does it ("build_clean" in tools/game.json)
+    cmds:
+      - '{{.PY}} tools/game.py build_clean'
+
+  check:
+    desc: Fast tier, run by the Stop hook - lint, unit tests, then coverage of the changed lines
+    cmds:
+      - task: lint
+      - task: test
+      - '{{.PY}} tools/lint.py --phase after-tests'
+
+  presubmit:
+    desc: Everything CI checks - task check, regression proof, every shipped build, integration and end-to-end tests
+    cmds:
+      - task: check
+      - '{{.PY}} tools/lint.py --phase presubmit'
+      - task: build:ci
+      - task: test:integration
+      - task: test:e2e
+
+  nightly:
+    desc: Slow tier - soak, long fuzzing, mutation testing ("nightly" in tools/game.json)
+    cmds:
+      - '{{.PY}} tools/game.py nightly'
+
+  docs:affected:
+    desc: List the docs that name a file changed since the base revision, to re-read
+    cmds:
+      - '{{.PY}} tools/docs_affected.py'
+
+  detach:run:
+    desc: 'Run a long command outside this shell: task detach:run -- <name> <command...>'
+    cmds:
+      - '{{.PY}} tools/detach.py run {{.CLI_ARGS}}'
+
+  detach:wait:
+    desc: 'Wait for a detached run and exit with its code: task detach:wait -- <name> [seconds]'
+    cmds:
+      - '{{.PY}} tools/detach.py wait {{.CLI_ARGS}}'
+
+  detach:tail:
+    desc: 'Show the end of a detached run log: task detach:tail -- <name> [lines]'
+    cmds:
+      - '{{.PY}} tools/detach.py tail {{.CLI_ARGS}}'
+
+  detach:list:
+    desc: List detached runs and their state
+    cmds:
+      - '{{.PY}} tools/detach.py list'

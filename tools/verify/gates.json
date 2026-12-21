@@ -1,0 +1,28 @@
+{
+  "issue_prefixes": ["PROJ"],
+  "exempt_globs": [
+    "third_party/*",
+    "*/vendor/*",
+    "tools/verify/comments_test.py"
+  ],
+  "doc_budgets": [
+    ["AGENTS.md", 150],
+    ["CLAUDE.md", 40],
+    ["*/AGENTS.md", 200],
+    [".claude/rules/*.md", 60],
+    [".claude/skills/*/SKILL.md", 100],
+    ["*.md", 400]
+  ],
+  "tests": {
+    "base_ref": "origin/main",
+    "source_globs": ["*.c", "*.cc", "*.cpp", "*.h", "*.hpp", "*.cs", "*.py", "*.gd", "*.rs", "*.go", "*.ts", "*.lua"],
+    "test_globs": ["*_test.*", "test_*", "*/test_*", "*Test.*", "*Tests.*", "*.test.*", "*Spec.*",
+                   "*/tests/*", "*/Tests/*", "*/test/*"],
+    "exclude": ["tools/*", "templates/*", "third_party/*", "*/vendor/*"],
+    "coverage": {
+      "reports": ["coverage.xml", "coverage/cobertura.xml", "lcov.info", "coverage/lcov.info"],
+      "min_changed_line_pct": 80,
+      "exclude": ["*.h", "*.hpp"]
+    }
+  }
+}

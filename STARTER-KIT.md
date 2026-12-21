@@ -1,0 +1,68 @@
+# Engineering standards starter kit
+
+Engineering standards, and the checks that enforce them, for a new game repository. They cover how
+anyone, person or agent, writes, tests, verifies, commits and documents code. This file is for you:
+delete it after installing.
+
+## What is not here
+
+The kit holds only rules that would hold in a repository with no game engine and no cloud.
+
+- **Platform** (builds, deploys, environments, monitoring, access, cost): intentionally excluded from starter kit.
+- **Game and engine** rules start from `templates/AGENTS.game.md`. The engine commands go in
+  `tools/game.json`, which is where the game plugs into the platform's build system.
+
+## Install
+
+1. Copy everything here except this file into the new repository's root.
+2. Write the dev container (a `Dockerfile` and `.devcontainer/devcontainer.json`) with go-task, Python 3.9 or later, shellcheck and the engine toolchain, every one pinned by hash (`verify:pinned-deps`). Then run `task setup` inside it.
+3. Adapt:
+   - `AGENTS.md`: replace the example invariants with the project's own.
+   - Copy `templates/AGENTS.game.md` to the game code's root directory as `AGENTS.md`, and fill it in.
+   - `tools/game.json`: the engine commands. Each task refuses until its command is set; an empty `test` also makes the Stop hook block. `test` must write a Cobertura or LCOV coverage report to a path in `tests.coverage.reports`, and run only the files in `TEST_FILES` when that is set (regression proof uses it).
+   - `tools/verify/gates.json` `tests`: the source and test globs, `base_ref` (the branch work merges into), and coverage excludes for code no unit test reaches.
+   - `tools/verify/gates.json`: set `issue_prefixes` to your tracker's key (for example `GAME`), and adjust the doc budgets.
+   - `.claude/settings.json`: the hook runs `python3`. Change it to `python` on a machine that only has `python`.
+4. Run `task lint` and commit.
+5. Protect the main branch: require the CI `task presubmit` job, merge through a merge queue, and allow no bypass. In CI, run `task presubmit` with `VERIFY_BASE=origin/main`, so the diff-based gates see the whole branch and not just uncommitted work. Schedule `task nightly`.
+
+Test tiers and their requirements: [testing policy](.claude/rules/testing-policy.md).
+
+## What each piece is
+
+| Path | What | Read by |
+|---|---|---|
+| `AGENTS.md` | The always-loaded rules | every harness |
+| `CLAUDE.md` | Imports `AGENTS.md`, plus Claude-only notes | Claude Code |
+| `.claude/rules/*.md` | Testing, scripts and docs rules, loaded by path | Claude automatically; others via pointers in `AGENTS.md` |
+| `.claude/skills/*/SKILL.md` | Procedures: verify a change, add a gate, write a done-note | Claude on demand; others via pointers |
+| `.claude/settings.json` | Stop hook that runs `task check`; denies reading `.env` files; asks a person before any install command | Claude Code |
+| `docs/microservices.md`, `docs/dev-environment.md` | Design rules for services, and for setup, pinning, main-branch stability and logs | agents via `AGENTS.md`; people |
+| `templates/AGENTS.domain.md` | Skeleton for a directory's own `AGENTS.md` | you |
+| `templates/AGENTS.game.md` | The game and engine rules, to fill in | you |
+| `templates/DESIGN.md` | Design-doc skeleton, ending with context for a cold reader | anyone writing a design |
+| `Taskfile.yml` | The single interface; every command calls Python or another task | everyone |
+| `tools/game.json`, `tools/game.py` | The engine commands, and the runner that refuses an empty one | `task test`, `build:*`, `test:*`, `nightly`; regression proof |
+| `tools/lint.py` | Runs one phase folder of gates (`tools/verify/`, `after-tests/`, `presubmit/`), or one gate by name, each under a time cap (and a memory cap on POSIX); the lint phase also runs every test | `task lint`, `task check`, `task presubmit` |
+| `.claude/rules/testing-policy.md` | Test tiers, which test to write, exceptions | Claude when editing source; others via `AGENTS.md` |
+| `tools/verify/**/*.py` | The gates, each with a `_test.py`; the folder is the phase | `task lint`, `task verify:<name>` |
+| `tools/hooks/stop_gate.py` | Stop-hook logic: skips when nothing changed, gives up after 3 blocks in a row | Claude Code |
+| `tools/hooks/partial_commit.py` | Refuses commits that leave siblings behind | git pre-commit |
+| `tools/detach.py` | Long runs that survive the agent's turn | `task detach:*` |
+| `tools/docs_affected.py` | Docs that name the files you changed | `task docs:affected` |
+
+## The gates
+
+| Gate | Refuses | Escape |
+|---|---|---|
+| `verify:comments` | issue IDs, tracker links, plan references, history, notes to a reviewer, banners and commented-out code, in added lines only | `ALLOW_COMMENT_PATTERNS=1` |
+| `verify:doc-budget` | a markdown file over its line budget | none: split the file |
+| `verify:doc-links` | a broken relative link, or a `task` name that does not exist | none |
+| `verify:task-wiring` | a script under `tools/` that no task or hook runs | none |
+| `verify:gates-tested` | a gate without a test | none |
+| `verify:pinned-deps` | a container image without a digest, an unchecked download, a pipe into a shell, an unpinned apt, pip or npm install, a requirements line without a hash, a submodule following a branch | none: pin it |
+| `verify:task-commands` | a Taskfile command that is not `{{.PY}} tools/<script>.py` or a task | none: move it into Python |
+| `verify:shell` | a shell script over 5 lines of code; shellcheck findings; shellcheck missing | `ALLOW_NO_SHELLCHECK=1` (the missing tool only) |
+| `verify:diff-coverage` (after tests) | changed source lines under 80% covered, a changed file missing from the report, a stale or missing report | `tests.coverage.exclude` globs |
+| `verify:regression-proof` (presubmit) | a `Fixes:` commit with no test, or whose tests pass on its parent | `Test-Exception: <reason>` trailer |
+| pre-commit | a modified, untracked or re-edited file beside a staged one | `ALLOW_PARTIAL=1` |
