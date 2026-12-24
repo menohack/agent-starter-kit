@@ -16,7 +16,7 @@ tasks:
       - task: setup:hooks
 
   setup:hooks:
-    desc: Install the git hooks in tools/git-hooks (the partial-commit guard)
+    desc: Install the git hooks in tools/git-hooks (the partial-commit guard, presubmit before a push)
     cmds:
       - '{{.PY}} tools/setup_hooks.py'
 
@@ -65,11 +65,13 @@ tasks:
   presubmit:
     desc: Everything CI checks - task check, regression proof, every shipped build, integration and end-to-end tests
     cmds:
+      - '{{.PY}} tools/presubmit_record.py begin'
       - task: check
       - '{{.PY}} tools/lint.py --phase presubmit'
       - task: build:ci
       - task: test:integration
       - task: test:e2e
+      - '{{.PY}} tools/presubmit_record.py pass'
 
   nightly:
     desc: Slow tier - soak, long fuzzing, mutation testing ("nightly" in tools/game.json)

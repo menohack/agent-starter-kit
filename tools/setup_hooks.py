@@ -1,4 +1,4 @@
-"""Point git at tools/git-hooks, which holds the partial-commit guard."""
+"""Point git at tools/git-hooks, which holds the partial-commit guard and the presubmit-before-push check."""
 from __future__ import annotations
 
 import subprocess
