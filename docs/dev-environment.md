@@ -8,9 +8,9 @@ like any other bug.
 
 A new person or agent goes from a fresh clone to a passing `task check` with three steps:
 
-1. Install the container runtime and go-task.
+1. Install the container runtime.
 2. Open the repository in the dev container.
-3. Run `task setup`, then `task check`.
+3. Run `task setup`, then `task check`, inside it.
 
 Anything more is a bug in the setup. If you had to do something by hand, add it to `task setup`
 or the container, and delete any doc line that described it.
@@ -30,8 +30,10 @@ or the container, and delete any doc line that described it.
 Every machine builds the same output from the same commit. That is also the defence against supply
 chain attacks: nothing enters the build that a reviewer has not seen pinned in the diff.
 
-- **All required software is in the dev container,** at pinned versions verified by hash. Nothing is
-  installed on the host except the container runtime and go-task.
+- **All required software is in the dev container,** go-task included, at pinned versions verified by
+  hash. Nothing is installed on the host except the container runtime.
+- **Every `task` command runs inside the container,** for people, agents and hooks. Without an editor
+  that opens dev containers, build `.devcontainer/Dockerfile` and `docker run` it with the repository mounted.
 - **Pin by digest, never by name:** base images by `@sha256:`, downloads by a checked SHA-256, language
   packages from a lockfile with hashes (`pip install --require-hashes`, `npm ci`). Never `latest`, a
   floating tag, or a version range (`verify:pinned-deps`).
