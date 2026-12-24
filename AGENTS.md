@@ -15,7 +15,7 @@ When this file and the code disagree, trust the code and fix this file in the sa
 
 ## Working here
 
-- `task` lists every workflow. Add a capability as a task that calls a Python script under `tools/`. Write tools in Python, not shell: a task runs Python or another task, nothing else. Before writing a task or script read [scripts.md](.claude/rules/scripts.md).
+- `task` lists every workflow. Add a capability as a task that calls a Python script under `tools/`. Write every script in Python, never shell: a task runs Python or another task, nothing else. Before writing a task or script read [scripts.md](.claude/rules/scripts.md).
 - Setup, build speed, pinning, main-branch stability and logs: read [dev-environment.md](docs/dev-environment.md) before changing the container, dependencies, CI or logging.
 - Done means observed done: you ran it and read the output. Quote real output. Say plainly what failed or was skipped.
 - Finish every change with `.claude/skills/verify-change/SKILL.md`. In Claude Code a Stop hook also runs `task check` and blocks finishing while it fails.

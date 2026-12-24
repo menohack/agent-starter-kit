@@ -67,7 +67,7 @@ Test tiers and their requirements: [testing policy](.claude/rules/testing-policy
 | `.claude/rules/*.md` | Testing, scripts and docs rules, loaded by path | Claude automatically; others via pointers in `AGENTS.md` |
 | `.claude/skills/*/SKILL.md` | Procedures: verify a change, add a gate, write a done-note | Claude on demand; others via pointers |
 | `.claude/settings.json` | Stop hook that runs `task check`; denies reading `.env` files; asks a person before any install command | Claude Code |
-| `.devcontainer/` | The dev container: go-task, Python, shellcheck and git, pinned by hash | editors that open dev containers; `docker build` |
+| `.devcontainer/` | The dev container: go-task, Python and git, pinned by hash | editors that open dev containers; `docker build` |
 | `docs/microservices.md`, `docs/dev-environment.md` | Design rules for services, and for setup, pinning, main-branch stability and logs | agents via `AGENTS.md`; people |
 | `templates/AGENTS.domain.md` | Skeleton for a directory's own `AGENTS.md` | you |
 | `templates/AGENTS.game.md` | The game and engine rules, to fill in | you |
@@ -93,7 +93,7 @@ Test tiers and their requirements: [testing policy](.claude/rules/testing-policy
 | `verify:gates-tested` | a gate without a test | none |
 | `verify:pinned-deps` | a container image without a digest, an unchecked download, a pipe into a shell, an unpinned apt, pip or npm install, a requirements line without a hash, a submodule following a branch | none: pin it |
 | `verify:task-commands` | a Taskfile command that is not `{{.PY}} tools/<script>.py` or a task | none: move it into Python |
-| `verify:shell` | a shell script over 5 lines of code; shellcheck findings; shellcheck missing | `ALLOW_NO_SHELLCHECK=1` (the missing tool only) |
+| `verify:shell` | a shell script: `*.sh`, `*.bash`, or any file with a shell `#!` line | `exempt_globs` |
 | `verify:diff-coverage` (after tests) | changed source lines under 80% covered, a changed file missing from the report, a stale or missing report | `tests.coverage.exclude` globs |
 | `verify:regression-proof` (presubmit) | a `Fixes:` commit with no test, or whose tests pass on its parent | `Test-Exception: <reason>` trailer |
 | pre-commit | a modified, untracked or re-edited file beside a staged one | `ALLOW_PARTIAL=1` |
