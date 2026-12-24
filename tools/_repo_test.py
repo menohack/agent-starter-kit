@@ -30,6 +30,8 @@ class InsideAHost(unittest.TestCase):
         shutil.copytree(_repo.KIT / "tools", cls.origin / "tools", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy(_repo.KIT / "Taskfile.yml", cls.origin)
         shutil.copy(_repo.KIT / ".gitignore", cls.origin)
+        (cls.origin / ".claude").mkdir()
+        shutil.copy(_repo.KIT / ".claude/settings.json", cls.origin / ".claude")
         cls.commit(cls.origin)
         cls.host.mkdir()
         cls.git(cls.host, "init", "-q")
@@ -37,6 +39,8 @@ class InsideAHost(unittest.TestCase):
         cls.write("Taskfile.yml", "version: '3'\nincludes:\n  kit:\n    taskfile: kit/Taskfile.yml\n    dir: kit\n"
                                   "    flatten: true\ntasks:\n  hello:\n    cmds:\n      - task: lint\n")
         cls.write("tools/verify/gates.json", json.dumps({"issue_prefixes": ["HOST"]}))
+        settings = (_repo.KIT / ".claude/settings.json").read_text(encoding="utf-8")
+        cls.write(".claude/settings.json", settings.replace("/tools/hooks/", "/kit/tools/hooks/"))
         cls.commit(cls.host)
 
     @classmethod

@@ -1,5 +1,29 @@
 {
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Monitor|mcp__terminal__run_in_terminal",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/hooks/ask_first.py\"",
+            "timeout": 60,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/hooks/rules_loaded.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
@@ -46,7 +70,17 @@
       "PowerShell(Install-Module:*)",
       "PowerShell(Install-Package:*)",
       "PowerShell(pip install:*)",
-      "PowerShell(npm install:*)"
+      "PowerShell(npm install:*)",
+      "Bash(docker pull:*)",
+      "Bash(docker compose pull:*)",
+      "Bash(go get:*)",
+      "Bash(cargo add:*)",
+      "Bash(rustup:*)",
+      "Bash(git clone:*)",
+      "PowerShell(docker pull:*)",
+      "PowerShell(go get:*)",
+      "PowerShell(cargo install:*)",
+      "PowerShell(cargo add:*)"
     ]
   }
 }
