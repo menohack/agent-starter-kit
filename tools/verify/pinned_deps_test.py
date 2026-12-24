@@ -48,6 +48,35 @@ class Dockerfile(unittest.TestCase):
         self.assertEqual([], pinned_deps.dockerfile_problems("Dockerfile", text))
 
 
+    def test_a_remote_add_needs_a_checksum_or_a_commit(self):
+        commit = "c" * 40
+        text = (f"FROM x{DIGEST}\nADD https://x.dev/a.tgz /a\nADD --checksum=sha256:{'b' * 64} \\\n    https://x.dev/a.tgz /a\n"
+                f"ADD https://x.dev/r.git#v1 /r\nADD https://x.dev/r.git#{commit} /r\nADD local.txt /l\n")
+        found = pinned_deps.dockerfile_problems("Dockerfile", text)
+        self.assertEqual(["Dockerfile:2", "Dockerfile:5"], [p.split(": ")[0] for p in found])
+
+
+class Compose(unittest.TestCase):
+    def test_refuses_a_tag_directly_or_through_an_anchor(self):
+        text = "x-redis: &redis-image redis:7\nservices:\n  a:\n    image: postgres:17\n  b:\n    image: *redis-image\n    restart: always\n"
+        self.assertEqual(["c.yml:4: image postgres:17 is not pinned by @sha256: digest",
+                          "c.yml:6: image redis:7 is not pinned by @sha256: digest"], pinned_deps.compose_problems("c.yml", text))
+
+    def test_passes_a_digest_and_an_image_the_service_builds(self):
+        text = (f"x-redis: &redis-image redis:7{DIGEST}\nservices:\n  a:\n    image: *redis-image\n  b:\n    image: demo/b:${{TAG}}\n"
+                f"    build:\n      context: .\n  c:\n    build: .\n    image: demo/c\n  d:\n    image: \"haproxy:3{DIGEST}\"  # edge\n")
+        self.assertEqual([], pinned_deps.compose_problems("c.yml", text))
+
+    def test_a_neighbour_that_builds_does_not_excuse_a_tag(self):
+        text = "services:\n  a:\n    build: .\n  b:\n    image: redis:7\n  c:\n    build: .\n"
+        self.assertEqual(1, len(pinned_deps.compose_problems("c.yml", text)))
+
+    def test_compose_files_are_found_by_name(self):
+        self.assertIsNotNone(pinned_deps.problems_for("deploy/docker-compose.override.yml", ""))
+        self.assertIsNotNone(pinned_deps.problems_for("compose.yaml", ""))
+        self.assertIsNone(pinned_deps.problems_for("Taskfile.yml", ""))
+
+
 class OtherFiles(unittest.TestCase):
     def test_requirements_need_a_pin_and_a_hash(self):
         text = "requests==2.32.3 \\\n    --hash=sha256:abc\nurllib3==2.2.2\nidna>=3\n"
