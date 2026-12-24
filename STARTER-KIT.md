@@ -32,8 +32,9 @@ is for a repository that will diverge from the kit.
        excludes: [default]
    ```
 
-6. Copy `.claude/settings.json` and point its hook at `kit/tools/hooks/stop_gate.py`. Claude Code reads settings only from the repository's own `.claude/`.
-7. Put the repository's own gates in its `tools/verify/`. They run with the kit's.
+6. Add `.devcontainer/devcontainer.json`, with `"build": { "dockerfile": "../kit/.devcontainer/Dockerfile" }` and `"remoteUser": "dev"`. A repository that needs more tools has its own Dockerfile, with those tools pinned too. Run `task setup` inside the container.
+7. Copy `.claude/settings.json` and point its hook at `kit/tools/hooks/stop_gate.py`. Claude Code reads settings only from the repository's own `.claude/`. The hook needs `task`, so run Claude Code inside the dev container.
+8. Put the repository's own gates in its `tools/verify/`. They run with the kit's.
 
 Rules under `kit/.claude/rules/` do not load by path in the host. The pointers in `AGENTS.md` lead to them;
 import the ones the repository always needs, such as `@kit/.claude/rules/tests.md`.
@@ -44,7 +45,7 @@ To change the kit from inside a host, branch and commit in `kit/`, and run its o
 ## Install as a copy
 
 1. Copy everything here except this file into the new repository's root.
-2. Write the dev container (a `Dockerfile` and `.devcontainer/devcontainer.json`) with go-task, Python 3.9 or later, shellcheck and the engine toolchain, every one pinned by hash (`verify:pinned-deps`). Then run `task setup` inside it.
+2. Add the engine toolchain to `.devcontainer/Dockerfile`, pinned by hash (`verify:pinned-deps`). Then run `task setup` inside it.
 3. Adapt:
    - `AGENTS.md`: replace the example invariants with the project's own.
    - Copy `templates/AGENTS.game.md` to the game code's root directory as `AGENTS.md`, and fill it in.
@@ -66,6 +67,7 @@ Test tiers and their requirements: [testing policy](.claude/rules/testing-policy
 | `.claude/rules/*.md` | Testing, scripts and docs rules, loaded by path | Claude automatically; others via pointers in `AGENTS.md` |
 | `.claude/skills/*/SKILL.md` | Procedures: verify a change, add a gate, write a done-note | Claude on demand; others via pointers |
 | `.claude/settings.json` | Stop hook that runs `task check`; denies reading `.env` files; asks a person before any install command | Claude Code |
+| `.devcontainer/` | The dev container: go-task, Python, shellcheck and git, pinned by hash | editors that open dev containers; `docker build` |
 | `docs/microservices.md`, `docs/dev-environment.md` | Design rules for services, and for setup, pinning, main-branch stability and logs | agents via `AGENTS.md`; people |
 | `templates/AGENTS.domain.md` | Skeleton for a directory's own `AGENTS.md` | you |
 | `templates/AGENTS.game.md` | The game and engine rules, to fill in | you |

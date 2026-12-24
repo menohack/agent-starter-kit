@@ -70,7 +70,7 @@ def run_check() -> tuple[bool, str]:
         proc = subprocess.run(CHECK, cwd=_repo.ROOT, capture_output=True, text=True, encoding="utf-8",
                               errors="replace", timeout=TIMEOUT_S)
     except FileNotFoundError:
-        return False, "go-task is not installed, so `task check` cannot run: https://taskfile.dev/installation/"
+        return False, "`task` is not on PATH, so `task check` cannot run: run this session inside the dev container, which has it"
     except subprocess.TimeoutExpired:
         return False, f"`task check` took over {TIMEOUT_S}s. Make it faster, or move slow steps to `task presubmit`."
     return proc.returncode == 0, (proc.stdout + proc.stderr).strip()

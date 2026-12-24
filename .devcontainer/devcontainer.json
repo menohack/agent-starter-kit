@@ -1,0 +1,5 @@
+{
+  "name": "agent-starter-kit",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "dev"
+}
