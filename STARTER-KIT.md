@@ -33,7 +33,7 @@ is for a repository that will diverge from the kit.
    ```
 
 6. Add `.devcontainer/devcontainer.json`, with `"build": { "dockerfile": "../kit/.devcontainer/Dockerfile" }` and `"remoteUser": "dev"`. A repository that needs more tools has its own Dockerfile, with those tools pinned too. Run `task setup` inside the container.
-7. Copy `.claude/settings.json` and point its hook at `kit/tools/hooks/stop_gate.py`. Claude Code reads settings only from the repository's own `.claude/`. The hook needs `task`, so run Claude Code inside the dev container.
+7. Copy `.claude/settings.json` and point its hooks at `kit/tools/hooks/`. Claude Code reads settings only from the repository's own `.claude/`; `verify:settings-synced` refuses a copy that lacks something the kit's has. The Stop hook needs `task`, so run Claude Code inside the dev container, or leave that hook out and name `stop_gate` in `settings_exempt` in `gates.json`.
 8. Put the repository's own gates in its `tools/verify/`. They run with the kit's.
 
 Rules under `kit/.claude/rules/` do not load by path in the host. The pointers in `AGENTS.md` lead to them;
@@ -66,7 +66,7 @@ Test tiers and their requirements: [testing policy](.claude/rules/testing-policy
 | `CLAUDE.md` | Imports `AGENTS.md`, plus Claude-only notes | Claude Code |
 | `.claude/rules/*.md` | Testing, scripts and docs rules, loaded by path | Claude automatically; others via pointers in `AGENTS.md` |
 | `.claude/skills/*/SKILL.md` | Procedures: verify a change, add a gate, write a done-note | Claude on demand; others via pointers |
-| `.claude/settings.json` | Stop hook that runs `task check`; denies reading `.env` files; asks a person before any install command | Claude Code |
+| `.claude/settings.json` | Runs the hooks below; denies reading `.env` files; asks a person before the common install commands | Claude Code |
 | `.devcontainer/` | The dev container: go-task, Python and git, pinned by hash | editors that open dev containers; `docker build` |
 | `docs/microservices.md`, `docs/dev-environment.md` | Design rules for services, and for setup, pinning, main-branch stability and logs | agents via `AGENTS.md`; people |
 | `templates/AGENTS.domain.md` | Skeleton for a directory's own `AGENTS.md` | you |
@@ -78,6 +78,9 @@ Test tiers and their requirements: [testing policy](.claude/rules/testing-policy
 | `.claude/rules/testing-policy.md` | Test tiers, which test to write, exceptions | Claude when editing source; others via `AGENTS.md` |
 | `tools/verify/**/*.py` | The gates, each with a `_test.py`; the folder is the phase | `task lint`, `task verify:<name>` |
 | `tools/hooks/stop_gate.py` | Stop-hook logic: skips when nothing changed, gives up after 3 blocks in a row | Claude Code |
+| `tools/hooks/ask_first.py` | Asks a person before a command that downloads software or switches off a check | Claude Code |
+| `tools/hooks/rules_loaded.py` | Says at session start when rules are missing or older than the merged ones, or a merged worktree is left over | Claude Code |
+| `tools/hooks/presubmit_passed.py` | Refuses to push content that has not passed `task presubmit`, from the record `tools/presubmit_record.py` keeps | git pre-push |
 | `tools/hooks/partial_commit.py` | Refuses commits that leave siblings behind | git pre-commit |
 | `tools/detach.py` | Long runs that survive the agent's turn | `task detach:*` |
 | `tools/docs_affected.py` | Docs that name the files you changed | `task docs:affected` |
@@ -91,9 +94,11 @@ Test tiers and their requirements: [testing policy](.claude/rules/testing-policy
 | `verify:doc-links` | a broken relative link, or a `task` name that does not exist | none |
 | `verify:task-wiring` | a script under `tools/` that no task or hook runs | none |
 | `verify:gates-tested` | a gate without a test | none |
-| `verify:pinned-deps` | a container image without a digest, an unchecked download, a pipe into a shell, an unpinned apt, pip or npm install, a requirements line without a hash, a submodule following a branch | none: pin it |
+| `verify:settings-synced` | a host whose `.claude/settings.json` lacks one of the kit's permission rules or hooks | `settings_exempt` |
+| `verify:pinned-deps` | a container image without a digest (Dockerfile, Compose, dev container), an unchecked download or `ADD <url>`, a pipe into a shell, an unpinned apt, pip or npm install, a requirements line without a hash, a submodule following a branch | none: pin it |
 | `verify:task-commands` | a Taskfile command that is not `{{.PY}} tools/<script>.py` or a task | none: move it into Python |
 | `verify:shell` | a shell script: `*.sh`, `*.bash`, or any file with a shell `#!` line | `exempt_globs` |
 | `verify:diff-coverage` (after tests) | changed source lines under 80% covered, a changed file missing from the report, a stale or missing report | `tests.coverage.exclude` globs |
 | `verify:regression-proof` (presubmit) | a `Fixes:` commit with no test, or whose tests pass on its parent | `Test-Exception: <reason>` trailer |
+| pre-push | a commit whose content has not passed `task presubmit` | `ALLOW_UNCHECKED_PUSH=1` |
 | pre-commit | a modified, untracked or re-edited file beside a staged one | `ALLOW_PARTIAL=1` |

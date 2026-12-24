@@ -46,8 +46,14 @@ chain attacks: nothing enters the build that a reviewer has not seen pinned in t
 
 ## Installing software
 
-Agents never install software (packages, tools, extensions, global binaries) without a person's
-permission. In Claude Code, install commands require approval in `.claude/settings.json`.
+Agents never bring in software we didn't write without a person's permission: packages, tools and
+extensions, and also container images, Go modules, Rust crates, source archives and scripts. A download
+inside a container or a build counts, because its code runs on this machine and can reach the output.
+
+In Claude Code, `tools/hooks/ask_first.py` asks before a command that downloads. A build or container
+start asks only when the branch changes a Dockerfile, Compose file, dependency list or lock file: the
+merged ones were reviewed. It reads the command's text, so it cannot see a download made inside a
+program or a script in another language. Say so and ask yourself; only a network limit stops those.
 
 When you need a tool: say which one, which version and why, and propose the change to the dev
 container. The person decides. A tool installed only on your machine makes the build depend on that

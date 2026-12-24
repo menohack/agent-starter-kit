@@ -10,7 +10,7 @@ When this file and the code disagree, trust the code and fix this file in the sa
 1. Never print, log or commit a secret. Secrets live in the vault and reach a machine only through ignored env files.
 2. Anything you launch that does not clean itself up is yours to clean up.
 3. Every workflow runs through `task`.
-4. Agents never install software without a person's permission. Every tool, go-task included, lives in the dev container: propose the pinned change to it instead.
+4. Agents never bring in software we didn't write without a person's yes: list what, which version and from where, then wait. That is any download, whatever the tool and wherever it lands (a container, a build or a temp folder too): images, packages, modules, crates, source, binaries, scripts. Each one is a way in for a supply chain attack. Every tool, go-task included, lives in the dev container: propose the pinned change to it.
 5. Main is always releasable: everything merges through `task presubmit` in CI.
 
 ## Working here
@@ -22,7 +22,7 @@ When this file and the code disagree, trust the code and fix this file in the sa
 - Before a merge or hand-off, run `task presubmit`: everything CI runs.
 - Never weaken, skip or delete a check to get a change through, and never commit with `--no-verify`. If a check is wrong, fix it and its test in the same change, and say so.
 - Ask before anything irreversible or outward-facing: deleting data, deploying, publishing, messaging people.
-- Ask before adding a dependency, a container or a service. Each one is upkeep for everyone, forever.
+- Ask before adding a dependency, a container or a service. Each one is upkeep for everyone, forever. Being asked to build something is not a yes to what it downloads.
 - Before editing several files or services, state the plan and its assumptions.
 - When a request is ambiguous, or a good solution seems to need breaking an invariant, stop and ask. Don't decide it silently.
 
