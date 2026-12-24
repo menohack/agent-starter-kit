@@ -1,7 +1,4 @@
-FROM koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149 AS shellcheck
-
 FROM python:3.13-bookworm@sha256:13fd93ea124518ab0c504b2eabd13e11d22706a958c82c0091b0399f22c2f82f
-COPY --from=shellcheck /bin/shellcheck /usr/local/bin/shellcheck
 
 ARG TASK_VERSION=3.55.0
 ARG TARGETARCH
