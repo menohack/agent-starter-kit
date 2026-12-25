@@ -44,7 +44,7 @@ To change the kit from inside a host, branch and commit in `kit/`, and run its o
 
 ## Install as a copy
 
-1. Copy everything here except this file into the new repository's root.
+1. Copy everything here except this file and `LICENSE` into the new repository's root.
 2. Add the engine toolchain to `.devcontainer/Dockerfile`, pinned by hash (`verify:pinned-deps`). Then run `task setup` inside it.
 3. Adapt:
    - `AGENTS.md`: replace the example invariants with the project's own.
